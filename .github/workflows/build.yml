@@ -1,0 +1,22 @@
+name: APK
+on: [push, workflow_dispatch]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.7' }
+      - run: unzip -o proxyvpn.zip
+      - name: Tunel kutuphanesi
+        run: |
+          git clone https://github.com/heiher/hev-socks5-tunnel hev
+          git -C hev checkout 7e0a318bb157b25f660fdf5477b8e89a13097065
+          git -C hev submodule update --init --recursive
+          "$ANDROID_NDK_HOME/ndk-build" NDK_PROJECT_PATH=. APP_BUILD_SCRIPT=hev/Android.mk APP_PLATFORM=android-26 "APP_ABI=arm64-v8a armeabi-v7a" APP_SUPPORT_FLEXIBLE_PAGE_SIZES=true NDK_LIBS_OUT=app/src/main/jniLibs
+      - run: gradle :app:assembleDebug
+      - uses: actions/upload-artifact@v4
+        with: { name: ProxyVPN-apk, path: app/build/outputs/apk/debug/*.apk }
+        
